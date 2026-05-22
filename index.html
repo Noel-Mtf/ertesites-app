@@ -19,6 +19,8 @@
         .container {
             text-align: center;
             padding: 20px;
+            width: 100%;
+            max-width: 400px;
         }
         h1 {
             font-size: 24px;
@@ -52,9 +54,22 @@
             font-size: 13px;
             color: #00d2ff;
             word-break: break-all;
-            max-width: 320px;
-            margin-left: auto;
-            margin-right: auto;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 12px;
+            display: none;
+        }
+        .copy-btn {
+            background: #28a745;
+            padding: 8px 16px;
+            font-size: 14px;
+            border-radius: 6px;
+            margin-top: 10px;
+            box-shadow: none;
+        }
+        .copy-btn:hover {
+            background: #218838;
+            box-shadow: none;
         }
     </style>
 </head>
@@ -71,7 +86,6 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 
-        // A te pontos projekt konfigurációd
         const firebaseConfig = {
             apiKey: "AIzaSyAkN0gP7BDrZgONWvsWMHH7zHrRojlaUSc",
             authDomain: "ne-lo-message.firebaseapp.com",
@@ -91,14 +105,16 @@
 
         btn.addEventListener('click', async () => {
             if (!('serviceWorker' in navigator)) {
+                statusDiv.style.display = "block";
                 statusDiv.innerText = "A böngésződ nem támogatja a Service Workert.";
                 return;
             }
 
+            statusDiv.style.display = "block";
             statusDiv.innerText = "Engedély kérése és feliratkozás...";
 
             try {
-                // Service Worker regisztrálása
+                // Service Worker regisztrálása (Fixált relatív útvonal a GitHub Pages-hez)
                 const registration = await navigator.serviceWorker.register('sw.js');
                 console.log('Service Worker regisztrálva:', registration.scope);
 
@@ -114,8 +130,21 @@
 
                     if (currentToken) {
                         console.log('FCM Token:', currentToken);
-                        statusDiv.innerHTML = `<strong>Sikeres feliratkozás!</strong><br><br>A tokenedet kiírtuk a konzolra (F12). Küldhetsz teszt üzenetet!`;
-                        alert("Token sikeresen legenerálva! Nézd meg a konzolt.");
+                        
+                        // Megjelenítjük a tokent és a másolás gombot a felületen
+                        statusDiv.innerHTML = `
+                            <span style="color: #28a745;"><strong>Sikeres feliratkozás!</strong></span><br><br>
+                            <span style="font-size: 11px; color: #a0a0b8;">Tokened:</span><br>
+                            <span id="tokenText" style="font-family: monospace; font-size: 10px; color: #fff;">${currentToken}</span><br>
+                            <button id="copyBtn" class="copy-btn">Token másolása</button>
+                        `;
+
+                        // Másolás funkció életre keltése
+                        document.getElementById('copyBtn').addEventListener('click', () => {
+                            navigator.clipboard.writeText(currentToken);
+                            alert("Token a vágólapra másolva!");
+                        });
+
                     } else {
                         statusDiv.innerText = "Nem sikerült tokent generálni.";
                     }
