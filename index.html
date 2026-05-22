@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Értesítést küldő app</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #1e1e2f;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+        }
+        .container {
+            text-align: center;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        p {
+            color: #a0a0b8;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        button {
+            padding: 16px 32px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #007bff, #00d2ff);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 123, 255, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(0, 123, 255, 0.6);
+        }
+        #status {
+            margin-top: 20px;
+            font-size: 13px;
+            color: #00d2ff;
+            word-break: break-all;
+            max-width: 320px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Értesítést Küldő App</h1>
+        <p>Kattints a gombra a Push Token lekéréséhez</p>
+        <button id="notifyBtn">Értesítést kérek</button>
+        <div id="status"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
+
+        // A te pontos projekt konfigurációd
+        const firebaseConfig = {
+            apiKey: "AIzaSyAkN0gP7BDrZgONWvsWMHH7zHrRojlaUSc",
+            authDomain: "ne-lo-message.firebaseapp.com",
+            databaseURL: "https://ne-lo-message-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "ne-lo-message",
+            storageBucket: "ne-lo-message.firebasestorage.app",
+            messagingSenderId: "291565725406",
+            appId: "1:291565725406:web:84395d001e385474a7844f",
+            measurementId: "G-N14XYB91B4"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const messaging = getMessaging(app);
+
+        const btn = document.getElementById('notifyBtn');
+        const statusDiv = document.getElementById('status');
+
+        btn.addEventListener('click', async () => {
+            if (!('serviceWorker' in navigator)) {
+                statusDiv.innerText = "A böngésződ nem támogatja a Service Workert.";
+                return;
+            }
+
+            statusDiv.innerText = "Engedély kérése és feliratkozás...";
+
+            try {
+                // Service Worker regisztrálása
+                const registration = await navigator.serviceWorker.register('/sw.js');
+                console.log('Service Worker regisztrálva:', registration.scope);
+
+                // Értesítési engedély kérése a telefontól
+                const permission = await Notification.requestPermission();
+                if (permission === 'granted') {
+                    
+                    // FCM Token lekérése a te saját VAPID kulcsoddal
+                    const currentToken = await getToken(messaging, { 
+                        vapidKey: 'BNIIuhnyLvAzFBSEPTfOzznNv0wxCEWuZOM-1mH51BtmSr7FqzB7m1rAOqsSAA5mX9J7mGY-mwQQTzOMLI7IAsE',
+                        serviceWorkerRegistration: registration 
+                    });
+
+                    if (currentToken) {
+                        console.log('FCM Token:', currentToken);
+                        statusDiv.innerHTML = `<strong>Sikeres feliratkozás!</strong><br><br>A tokenedet kiírtuk a konzolra (F12). Küldhetsz teszt üzenetet!`;
+                        alert("Token sikeresen legenerálva! Nézd meg a konzolt.");
+                    } else {
+                        statusDiv.innerText = "Nem sikerült tokent generálni.";
+                    }
+                } else {
+                    statusDiv.innerText = "Az értesítési engedély meg lett tagadva.";
+                }
+            } catch (err) {
+                console.error('Hiba történt:', err);
+                statusDiv.innerText = "Hiba történt: " + err.message;
+            }
+        });
+    </script>
+
+</body>
+</html>
